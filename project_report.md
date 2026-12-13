@@ -46,7 +46,7 @@ Every family above trains on **teacher-context tokens** except enrichment. The u
 ## Hyperparameter sweep — research report
 
 0.6B/8B, `math_hard` training data, 5k steps, single seed unless noted. Raw
-CSVs + all charts: [results/passK](https://github.com/Rmuk655/Distill-Spec-Research/tree/Pipeline/results/passK).
+CSVs + all charts: [results/passK](https://github.com/Rmuk655/Distill-Spec-Research/tree/main/results/passK).
 Pass@k findings (jsd vs prob, dapo dataset, multi-root fresh-vs-tail-reuse,
 per-hyperparameter pass@k ablations) live in
 [passk_prob_vs_jsd_research_note.md](notes/passk_prob_vs_jsd_research_note.md) —
@@ -122,4 +122,4 @@ Single seed throughout — gaps under ~0.1 BE are within likely noise, not resol
 - **Attn-backend hygiene (audited 2026-07):** compare only matched `sdpa`-vs-`sdpa` or `FA2`-vs-`FA2` cells — the measured sdpa−FA2 gap is −0.37…+0.23 per cell (mean ≈ −0.02), so multi-cell means are robust but single cells are not. Current file backends: enrich / draftcond / lk_alpha / dw_K3(1.7-32) = sdpa; log-tree / PO-cold(1.7-32) = FA2; the 0.6/8 JSD baseline math base-verifiers = FA2 (its olympiad K2–4 = sdpa); the 1.7/32 baseline = FA2 at K1–3, sdpa at K4. The 1.7/32 log-tree/PO negatives are matched (FA2) at K1–3; the enrich OOD win is matched (sdpa) at K2–4. Each note carries a per-claim backend caveat.
 - **Training curves:** wandb project `distillspec-pipeline`; every run tagged with loss, dataset, K, L, and (as of the 1.7B/32B study) the model pair.
 - **Raw logs / stdout:** for the 1.7B/32B study, under `$OUT/Qwen32B-Qwen1.7B/{checkpoints,logs,output}` (with `OUT` your output root).
-- **CLI reference:** [`README.md`](README.md) — every flag used above, grouped by experiment family.
+- **CLI reference:** [`docs/USAGE.md`](docs/USAGE.md) — every flag used above, grouped by experiment family.

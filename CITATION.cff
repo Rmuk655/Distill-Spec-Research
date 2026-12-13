@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this code or its findings, please cite it as below."
+title: "DistillSpec: Distilling Draft Models for Speculative Decoding"
+type: software
+authors:
+  - family-names: R
+    given-names: Krishnan
+repository-code: "https://github.com/Rmuk655/Distill-Spec-Research"
+url: "https://medium.com/p/405d2f0bf53f"
+date-released: "2026-11-18"
+keywords:
+  - speculative decoding
+  - knowledge distillation
+  - LLM inference
