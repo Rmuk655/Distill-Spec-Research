@@ -25,6 +25,7 @@ Block efficiency (BE, generated tokens per target-model call; higher is better),
 | Qwen3-0.6B / Qwen3-8B | Flat JSD + delayed branching (DDTE) | 6.12 |
 | Qwen3-0.6B / Qwen3-8B | Multi-rollout distillation (`jsd_flat_enrich`) | 5.99 |
 | Qwen3-0.6B / Qwen3-8B | Multi-rollout + DDTE | **6.37** (+9% over the baseline) |
+| Qwen3-0.6B / Qwen3-8B | Flat JSD vs multi-rollout (K=3 rollouts) + DDTE (`traversal_dL5`), verifier K=4 | 5.66 to **6.42** BE (+13%) and 14.6 to 16.8 tok/s (+15%); rows in `results/jsd_enrich_ddte_results.csv` |
 | Qwen3-1.7B / Qwen3-32B | Well-trained drafts + DDTE, K=3 / K=4 | 6.19 to 6.33 / 6.20 to **6.37** |
 
 DDTE lifts block efficiency on nearly every trained checkpoint, by up to +0.79 BE at K=4 on the 1.7B/32B pair. Per-family tables are in [`notes/`](notes/) and the raw rows in [`results/`](results/).
