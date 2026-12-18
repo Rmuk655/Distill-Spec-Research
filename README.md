@@ -94,7 +94,7 @@ The first four headline rows and the 1.7B/32B rows come from the per-checkpoint 
 
 The plain-decoding row uses the target's own measured time per forward pass in the same runs (`time_target_s` / `target_calls`: 80.1 to 91.2 ms on the K=4 `math_eval` flat JSD, `dL4` and `dL5` rows of that file). Each of those passes verifies a whole draft tree, so a one-token plain decoding step is no slower: 1.20x (14.49 vs 12.08 tok/s on the same row) is an upper bound on the speedup of DDTE `dL5` over plain decoding of the 32B target with this loop.
 
-All rows ran on an NVIDIA A100-SXM4-80GB. Compare tok/s within one file first: the 0.6B/8B flat JSD file logs the `sdpa+flash_attention_2` backend while the other rows log `sdpa`, and the 0.6B/8B flat JSD run logged 67,961 MB peak device memory against 16,816 MiB allocated, so another job likely shared that GPU.
+All rows ran on an NVIDIA A100-SXM4-80GB. Compare tok/s within one file first: the 0.6B/8B flat JSD file logs the `sdpa+flash_attention_2` backend while the other rows log `sdpa`.
 
 **How the tok/s was measured.** `eval.py` runs its own speculative-decoding loop (`main.py`, `delayed_draft.py`) in PyTorch over Hugging Face `transformers` models, in eager mode (no `torch.compile`, no CUDA graphs). vLLM is used only for pass@k generation, not for these timings. Settings: one prompt at a time (batch size 1), draft and target on the same single NVIDIA A100-SXM4-80GB, bf16, SDPA attention for the draft, sampling temperature 1.0, `max_new_tokens` 128 (131 generated tokens per prompt on average), 3 warm-up prompts before the timed loop. The repo pins `torch==2.12.0` and `transformers==5.12.1` in `requirements.txt`.
 
