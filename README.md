@@ -2,6 +2,34 @@
 
 A research pipeline for training small *draft* models so that a large *target* model accepts more of their tokens during speculative decoding, measured as **block efficiency** (generated tokens per target-model call). It studies which distillation objective works best, using Qwen3-0.6B / Qwen3-8B and Qwen3-1.7B / Qwen3-32B pairs. Every run used one GPU; all evaluations and timings below ran on one NVIDIA A100-SXM4-80GB.
 
+## Research question and setup
+
+- **Question:** which distillation objective makes a small draft model's tokens most acceptable to a fixed large target, and do verifier-side techniques add to a better-trained draft?
+- **Hypothesis tested:** objectives that see the draft *tree* (tree losses, prefix overlap, acceptance-rate losses) or more teacher samples (multi-rollout distillation) raise block efficiency over token-level flat distillation.
+- **Setup:** Qwen3-0.6B draft / Qwen3-8B target and Qwen3-1.7B draft / Qwen3-32B target; training on MATH hard levels (`math_hard`), checkpoint selection on `math_val`, held-out evaluation on `math_eval`, GSM8K and OlympiadBench (evaluation only, never trained on).
+- **Baselines:** the untrained draft and flat Jensen-Shannon divergence (JSD) distillation.
+- **Metrics:** block efficiency (generated tokens per target call), tokens per second with per-stage timers (draft, target, verify), pass@k, and GPU telemetry per result row.
+- **Provenance:** every number in this README is measured by this repository's own `eval.py` runs; each table names the CSV it comes from.
+
+```mermaid
+flowchart LR
+    D[data_io: MATH, GSM8K, OlympiadBench] --> T[train.py: draft vs frozen target<br/>flat, tree and multi-rollout losses]
+    T --> C[(checkpoints, W&B logs)]
+    C --> E[eval.py: speculative-decoding loop<br/>draft tree, then target verify]
+    V[verifiers/: traversal, SpecInfer, SpecTr and others<br/>plus delayed branching DDTE] --> E
+    E --> R[results/*.csv: block efficiency, tok/s,<br/>stage timers, GPU telemetry]
+    R --> N[notes/ and project_report.md]
+```
+
+Quick start (CUDA GPU with bf16; details in [Setup](#setup-a100-one-time)):
+
+```bash
+bash setup.sh && source venv/bin/activate
+PYTHONPATH=verifiers python -m pytest tests
+python train.py --loss jsd_flat_enrich --K 3 --steps 8000 --train_dataset math_hard --val_dataset math_val --output checkpoints/jsd_flat_enrich_K3_mathhard_s123
+python eval.py --checkpoint checkpoints/jsd_flat_enrich_K3_mathhard_s123/ckpt_best --modes traversal --K 4 --L 8 --n 100 --dataset math_eval --device cuda:0
+```
+
 ## What I built
 
 - **Training infrastructure:** `train.py` trains a draft against a frozen target with flat or tree losses, with checkpointing and resume (`checkpointing.py`) and Weights & Biases logging.
@@ -14,8 +42,8 @@ A research pipeline for training small *draft* models so that a large *target* m
 Write-up: [Engineering an LLM inference research platform for speculative decoding](https://medium.com/p/405d2f0bf53f) (Medium, Aug 2026).
 
 - **Scale:** 500+ tracked experiments (about 250 training runs), 71 trained checkpoints and 4,000+ measurements, run as independent single-GPU jobs in parallel across several GPUs (T4s, then 40 GB and 80 GB A100s), built with PyTorch, HuggingFace and vLLM. No model was split across GPUs.
-- **A strong baseline is hard to beat.** Flat Jensen-Shannon divergence (JSD) distillation is the reference. Tree-structured losses, prefix-overlap objectives, depth-weighting, REINFORCE-style rewards and acceptance-rate (LK-alpha) losses land at the same ceiling (about 5.9 to 6.1 traversal block efficiency at K=3 for 0.6B/8B), and some, such as the log-space tree losses and the loss targeting the deployment verifier directly, are actively worse.
-- **Multi-rollout distillation beat JSD.** Training on several stochastic teacher continuations instead of one (`jsd_flat_enrich`) was the one training-side change that won on 0.6B/8B, and the gain held on OlympiadBench, which was never trained on. It did not replicate cleanly at the larger 1.7B/32B gap (single seed). In a sweep of 3 to 6 rollouts per prompt, 4 gave the best mean block efficiency (verifier K=2 to 4) and 6 scored lower; the tables below report the 3- and 6-rollout checkpoints.
+- **Flat JSD sets the training-side ceiling.** Flat Jensen-Shannon divergence (JSD) distillation is the reference. Tree-structured losses, prefix-overlap objectives, depth-weighting, REINFORCE-style rewards and acceptance-rate (LK-alpha) losses land at the same level (about 5.9 to 6.1 traversal block efficiency at K=3 for 0.6B/8B); the log-space tree losses and the loss targeting the deployment verifier directly score below it.
+- **Multi-rollout distillation beat JSD.** Training on several stochastic teacher continuations instead of one (`jsd_flat_enrich`) was the one training-side change that won on 0.6B/8B, and the gain held on OlympiadBench, which was never trained on. At the larger 1.7B/32B gap (single seed) it gave 5.67 vs 5.59 block efficiency over flat JSD at K=4 without DDTE, while with DDTE flat JSD scored higher (6.37 vs 6.27). In a sweep of 3 to 6 rollouts per prompt, 4 gave the best mean block efficiency (verifier K=2 to 4) and 6 scored lower; the tables below report the 3- and 6-rollout checkpoints.
 - **Verification-side gain transfers to trained drafts.** Delayed tree branching (DDTE, a verifier technique that had only been evaluated on untrained drafts) improved block efficiency on nearly all trained checkpoints, from a couple of percent to over 20%, and stacking it with multi-rollout distillation gave the best single result.
 - **Two metrics, different stories.** pass@k showed checkpoints that improved pass@1 while regressing at pass@64; block efficiency alone hides that.
 - **Noise matters.** After estimating run-to-run noise from near-duplicate configurations, most settings showed no significant signal. FlashAttention vs SDPA rounding alone moved block efficiency by about 0.2, so one backend is pinned throughout.
@@ -88,6 +116,12 @@ Measured check: after loading the 0.6B/8B pair, PyTorch reported 16,770.9 MiB al
 ## Scope
 
 This project measures draft distillation and tree verification: block efficiency and tok/s between settings, all at batch size 1 in the same loop. Serving-level behaviour is out of scope: no batch-size sweep was run, and the plain-decoding figure above is a bound derived from measured target time per call, not a separately timed run. Speculative decoding gains usually shrink as batch size grows, because the target becomes compute-bound.
+
+## Future directions
+
+- **Draft-side speed:** the draft takes 73 to 81% of run time at 25 to 38% SM use (see Throughput), so batching the tree's sibling forward passes, CUDA graphs or `torch.compile` for the draft are the first levers on absolute tok/s.
+- **Batch-size sweep:** measure block efficiency and tok/s at batch sizes above 1 in the same loop.
+- **More seeds at 1.7B/32B:** repeat the multi-rollout and DDTE settings with several seeds to put noise bands on the larger pair.
 
 ## Credits
 
