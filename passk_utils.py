@@ -10,9 +10,8 @@ Grading is a NORMALISED STRING MATCH on the last \\boxed{...} (MATH) /
 LaTeX equivalence. For a headline accuracy number, swap `is_correct` for
 `math_verify`.
 """
-import math
 import re
-from typing import Optional, List
+from typing import Optional
 
 __all__ = ["pass_at_k", "extract_answer", "extract_gold", "is_correct", "normalize"]
 

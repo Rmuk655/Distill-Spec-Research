@@ -32,7 +32,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer, DynamicCache
 
 from verifiers.inference_util import iid_draft, target_tree_pass
 from verifiers.util import slice_cache
-from verifier_safe import safe_verify, VerifierError
+from verifier_safe import safe_verify
 
 
 def delayed_iid_draft(

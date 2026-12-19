@@ -2,7 +2,6 @@ import argparse
 import os
 import time
 from typing import Dict, List, Tuple
-import gc
 
 import copy
 import torch

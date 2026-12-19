@@ -1,5 +1,3 @@
-import random
-import json
 import os
 import sys
 import argparse
@@ -20,7 +18,6 @@ import torch
 import time
 from tqdm import tqdm
 import torch.nn.functional as F
-from typing import List, Tuple, Dict, Mapping, Callable, Optional
 from transformers import AutoTokenizer, AutoModelForCausalLM, DynamicCache
 
 import verifiers  # noqa: F401 — side effect: adds verifiers/ to sys.path
@@ -29,7 +26,7 @@ from inference_util import *
 from node import *
 from verifier import *
 
-from verifier_safe import safe_verify, VerifierError
+from verifier_safe import safe_verify
 
 
 """

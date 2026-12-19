@@ -19,11 +19,9 @@ import math
 import os
 
 import torch
-import torch.nn.functional as F
 from tqdm import tqdm
 
 from config import DEFAULT_DTYPE, BE_EASY_FRAC, BE_HARD_FRAC
-from transformers import AutoModelForCausalLM
 
 
 @torch.no_grad()

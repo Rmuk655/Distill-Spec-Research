@@ -39,7 +39,7 @@ import shutil
 import subprocess
 import sys
 import time
-from typing import Dict, List
+from typing import List
 
 # CUDA env vars MUST be set before `import torch` (torch reads them at CUDA init).
 # setdefault so an explicit prefix / activate export still wins. This makes the

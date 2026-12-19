@@ -26,7 +26,6 @@ USAGE (needs wandb + pandas + numpy; matplotlib for the charts):
     python scripts/analyze_survival_and_forgetting.py --entity ... --project ...
 """
 import argparse
-import math
 import os
 
 import matplotlib
